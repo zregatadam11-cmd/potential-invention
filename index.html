@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Collision Center Staff Portal</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #f3f4f6; color: #111827; }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 24px; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 24px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+    .header { padding: 24px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: center; }
+    .pill { display: inline-block; padding: 6px 12px; border-radius: 999px; background: #f3f4f6; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 10px; }
+    h1, h2, h3, p { margin: 0; }
+    .sub { color: #6b7280; margin-top: 8px; line-height: 1.5; }
+    .row { display: grid; gap: 16px; }
+    .stats { grid-template-columns: repeat(4, 1fr); margin-top: 16px; }
+    .main { grid-template-columns: 2fr 1fr; margin-top: 16px; }
+    .manager-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .section { padding: 20px; }
+    .btn, select, input, textarea { font: inherit; }
+    .btn { border: 1px solid #d1d5db; background: #fff; border-radius: 16px; padding: 12px 16px; cursor: pointer; font-weight: 600; }
+    .btn-dark { background: #111827; color: #fff; border-color: #111827; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    input, select, textarea { width: 100%; border: 1px solid #d1d5db; border-radius: 16px; padding: 12px 14px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 14px 10px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+    .tag { display: inline-block; border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 700; }
+    .high { background: #fee2e2; color: #b91c1c; }
+    .medium { background: #fef3c7; color: #b45309; }
+    .low { background: #f3f4f6; color: #374151; }
+    .progress { background: #dbeafe; color: #1d4ed8; }
+    .ready { background: #ede9fe; color: #6d28d9; }
+    .waiting { background: #ffedd5; color: #c2410c; }
+    .completed { background: #dcfce7; color: #15803d; }
+    .person { border: 1px solid #e5e7eb; border-radius: 20px; padding: 16px; display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+    .muted { color: #6b7280; font-size: 14px; }
+    .tiny { color: #9ca3af; font-size: 12px; margin-top: 4px; }
+    .box { border: 1px solid #e5e7eb; border-radius: 20px; padding: 14px; }
+    .gray { background: #f9fafb; }
+    .hidden { display: none !important; }
+    .job-card { border: 1px solid #e5e7eb; border-radius: 24px; padding: 18px; background: #f9fafb; }
+    .job-top { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .job-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; min-width: 220px; }
+    @media (max-width: 1100px) { .stats { grid-template-columns: repeat(2, 1fr); } .main { grid-template-columns: 1fr; } }
+    @media (max-width: 700px) { .stats, .grid-2 { grid-template-columns: 1fr; } .wrap { padding: 14px; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card header">
+      <div>
+        <div class="pill">Internal Use Only</div>
+        <h1>Collision Center Staff Portal</h1>
+        <p class="sub">Assign jobs, track repair stages, manage technician check-in and check-out, and keep every repair order moving in one place.</p>
+      </div>
+      <div class="actions">
+        <select id="roleSelect" style="width:auto;min-width:180px;">
+          <option value="manager">Manager View</option>
+          <option value="technician">Technician View</option>
+        </select>
+        <button class="btn btn-dark" id="newOrderBtn">+ New Repair Order</button>
+        <button class="btn" id="timeLogBtn">Daily Time Log</button>
+      </div>
+    </div>
+
+    <div class="row stats" id="statsRow"></div>
+
+    <div id="managerView" class="row main">
+      <div class="manager-grid">
+        <div class="card section">
+          <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:16px;">
+            <div>
+              <h2>Live Repair Orders</h2>
+              <p class="sub">Manager queue for assignment, tracking, and stage control</p>
+            </div>
+            <div class="toolbar">
+              <input id="searchInput" placeholder="Search RO, vehicle, tech..." style="width:250px;" />
+              <select id="statusFilter" style="width:180px;">
+                <option value="all">All Status</option>
+                <option value="Ready To Start">Ready To Start</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Waiting Parts">Waiting Parts</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>RO#</th>
+                  <th>Vehicle</th>
+                  <th>Stage</th>
+                  <th>Assigned To</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th>Due</th>
+                  <th>Open</th>
+                </tr>
+              </thead>
+              <tbody id="jobsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card section">
+          <div style="margin-bottom:16px;">
+            <h2>Team Check-In / Check-Out</h2>
+            <p class="sub">Live attendance and current job visibility</p>
+          </div>
+          <div class="grid-2" id="teamGrid"></div>
+        </div>
+      </div>
+
+      <div class="card section">
+        <h2>Selected Repair Order</h2>
+        <p class="sub" style="margin-bottom:16px;">Manager details, notes, parts, and assignment tools</p>
+        <div id="selectedJobPane"></div>
+      </div>
+    </div>
+
+    <div id="technicianView" class="row main hidden">
+      <div class="card section">
+        <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:16px;">
+          <div>
+            <h2>Technician Job Board</h2>
+            <p class="sub">Simple internal view for taking jobs and updating work</p>
+          </div>
+          <div class="actions">
+            <button class="btn btn-dark" id="checkInBtn">Check In</button>
+            <button class="btn" id="checkOutBtn">Check Out</button>
+          </div>
+        </div>
+        <div id="techJobsList" class="row"></div>
+      </div>
+
+      <div class="row">
+        <div class="card section">
+          <h2>My Status</h2>
+          <div style="margin-top:16px;" class="row">
+            <div class="box"><div class="tiny">Technician</div><div><strong>Ahmed</strong></div></div>
+            <div class="box"><div class="tiny">Attendance</div><div id="techAttendance"><strong>Checked In</strong></div></div>
+            <div class="box"><div class="tiny">Current Job</div><div id="techCurrentJob"><strong>RO-1042</strong></div></div>
+          </div>
+        </div>
+
+        <div class="card section">
+          <h2>Work Details</h2>
+          <div style="margin-top:16px;" class="row" id="techWorkDetails"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card section" style="margin-top:16px;">
+      <h2>Notes</h2>
+      <p class="sub">This version works in a single file using your browser only. Data saves in localStorage on the same device. It is good as a free starter demo, not a secure multi-user live system.</p>
+    </div>
+  </div>
+
+<script>
+const state = {
+  role: "manager",
+  selectedJob: "RO-1042",
+  checkedIn: { Ahmed: true, Omar: true, Bilal: false, Khaled: true },
+  jobs: [
+    { id: "RO-1042", vehicle: "2022 Toyota Camry", customer: "Michael R.", stage: "Body Work", task: "Front bumper repair + paint prep", status: "In Progress", priority: "High", assignedTo: "Ahmed", start: "8:05 AM", due: "Today, 4:00 PM", parts: "Clip set + bumper bracket", notes: "Insurance approved. Waiting final QC after paint.", hours: 4.5, photos: 6 },
+    { id: "RO-1043", vehicle: "2021 Honda Civic", customer: "Sara K.", stage: "Paint", task: "Rear collision repair and repaint", status: "Waiting Parts", priority: "Medium", assignedTo: "Omar", start: "9:10 AM", due: "Tomorrow, 11:00 AM", parts: "Rear sensor bracket", notes: "Hold until part arrives.", hours: 2.25, photos: 3 },
+    { id: "RO-1044", vehicle: "2023 Hyundai Elantra", customer: "Adam T.", stage: "Disassembly", task: "Door replacement + alignment", status: "Ready To Start", priority: "High", assignedTo: "Unassigned", start: "-", due: "Today, 6:00 PM", parts: "LH front door shell", notes: "Customer needs update before end of day.", hours: 0, photos: 8 },
+    { id: "RO-1045", vehicle: "2020 Ford Escape", customer: "Nadia P.", stage: "Completed", task: "Scratch repair + polish", status: "Completed", priority: "Low", assignedTo: "Bilal", start: "7:55 AM", due: "Completed", parts: "None", notes: "Ready for pickup.", hours: 1.75, photos: 2 }
+  ],
+  team: [
+    { name: "Ahmed", role: "Body Technician", currentJob: "RO-1042" },
+    { name: "Omar", role: "Painter", currentJob: "RO-1043" },
+    { name: "Bilal", role: "Prep Technician", currentJob: "RO-1045" },
+    { name: "Khaled", role: "Estimator", currentJob: "Reviewing supplements" }
+  ]
+};
+
+function saveState() { localStorage.setItem("collisionPortalState", JSON.stringify(state)); }
+function loadState() { const saved = localStorage.getItem("collisionPortalState"); if (saved) { try { Object.assign(state, JSON.parse(saved)); } catch(e){} } }
+function badgeClass(value) { return ({High:"high",Medium:"medium",Low:"low","In Progress":"progress","Ready To Start":"ready","Waiting Parts":"waiting","Completed":"completed"})[value] || "low"; }
+function getActiveJob() { return state.jobs.find(j => j.id === state.selectedJob) || state.jobs[0]; }
+
+function renderStats() {
+  const openJobs = state.jobs.filter(j => j.status !== "Completed").length;
+  const checkedInCount = Object.values(state.checkedIn).filter(Boolean).length;
+  const highPriority = state.jobs.filter(j => j.priority === "High").length;
+  const completed = state.jobs.filter(j => j.status === "Completed").length;
+  document.getElementById("statsRow").innerHTML = `
+    <div class="card section"><div class="muted">Open Jobs</div><div style="font-size:32px;font-weight:700;margin-top:8px;">${openJobs}</div><div class="tiny">${highPriority} high priority</div></div>
+    <div class="card section"><div class="muted">Checked In Today</div><div style="font-size:32px;font-weight:700;margin-top:8px;">${checkedInCount}</div><div class="tiny">live staff status</div></div>
+    <div class="card section"><div class="muted">Completed</div><div style="font-size:32px;font-weight:700;margin-top:8px;">${completed}</div><div class="tiny">ready for delivery or pickup</div></div>
+    <div class="card section"><div class="muted">Storage</div><div style="font-size:32px;font-weight:700;margin-top:8px;">Local</div><div class="tiny">browser only demo</div></div>
+  `;
+}
+
+function renderJobsTable() {
+  const q = document.getElementById("searchInput").value.toLowerCase().trim();
+  const status = document.getElementById("statusFilter").value;
+  const rows = state.jobs.filter(job => {
+    const text = `${job.id} ${job.vehicle} ${job.assignedTo} ${job.stage}`.toLowerCase();
+    return (!q || text.includes(q)) && (status === "all" || job.status === status);
+  }).map(job => `
+    <tr>
+      <td><strong>${job.id}</strong></td>
+      <td>${job.vehicle}</td>
+      <td>${job.stage}</td>
+      <td>${job.assignedTo}</td>
+      <td><span class="tag ${badgeClass(job.priority)}">${job.priority}</span></td>
+      <td><span class="tag ${badgeClass(job.status)}">${job.status}</span></td>
+      <td>${job.due}</td>
+      <td><button class="btn" onclick="selectJob('${job.id}')">View</button></td>
+    </tr>
+  `).join("");
+  document.getElementById("jobsTableBody").innerHTML = rows;
+}
+
+function renderTeam() {
+  document.getElementById("teamGrid").innerHTML = state.team.map(person => `
+    <div class="person">
+      <div>
+        <div><strong>${person.name}</strong></div>
+        <div class="muted">${person.role}</div>
+        <div class="tiny">Current: ${person.currentJob}</div>
+      </div>
+      <button class="btn ${state.checkedIn[person.name] ? "btn-dark" : ""}" onclick="toggleStaff('${person.name}')">${state.checkedIn[person.name] ? "Checked In" : "Checked Out"}</button>
+    </div>
+  `).join("");
+}
+
+function renderSelectedJob() {
+  const job = getActiveJob();
+  document.getElementById("selectedJobPane").innerHTML = `
+    <div class="box gray">
+      <div class="tiny">Repair Order</div>
+      <div style="font-size:22px;font-weight:700;">${job.id}</div>
+      <div class="muted" style="margin-top:6px;">${job.vehicle}</div>
+      <div class="muted">Customer: ${job.customer}</div>
+    </div>
+    <div class="grid-2" style="margin-top:12px;">
+      <div class="box"><div class="tiny">Stage</div><div><strong>${job.stage}</strong></div></div>
+      <div class="box"><div class="tiny">Hours</div><div><strong>${job.hours} hrs</strong></div></div>
+      <div class="box"><div class="tiny">Photos</div><div><strong>${job.photos} files</strong></div></div>
+      <div class="box"><div class="tiny">Due</div><div><strong>${job.due}</strong></div></div>
+    </div>
+    <div class="box" style="margin-top:12px;"><div><strong>Task</strong></div><div class="muted" style="margin-top:8px;">${job.task}</div></div>
+    <div class="box" style="margin-top:12px;"><div><strong>Parts Needed</strong></div><div class="muted" style="margin-top:8px;">${job.parts}</div></div>
+    <div class="box" style="margin-top:12px;">
+      <div><strong>Notes</strong></div>
+      <div class="muted" style="margin-top:8px;line-height:1.6;">${job.notes}</div>
+      <textarea id="noteInput" rows="3" placeholder="Add internal note for staff..." style="margin-top:12px;"></textarea>
+      <button class="btn btn-dark" style="margin-top:10px;" onclick="saveNote()">Save Note</button>
+    </div>
+    <div style="margin-top:12px;">
+      <select id="assignSelect" onchange="assignJob(this.value)">
+        <option ${job.assignedTo==="Unassigned"?"selected":""}>Unassigned</option>
+        <option ${job.assignedTo==="Ahmed"?"selected":""}>Ahmed</option>
+        <option ${job.assignedTo==="Omar"?"selected":""}>Omar</option>
+        <option ${job.assignedTo==="Bilal"?"selected":""}>Bilal</option>
+        <option ${job.assignedTo==="Khaled"?"selected":""}>Khaled</option>
+      </select>
+      <div class="grid-2" style="margin-top:12px;">
+        <button class="btn" onclick="updateJobStatus('Ready To Start')">Ready</button>
+        <button class="btn" onclick="updateJobStatus('In Progress')">Start Job</button>
+        <button class="btn" onclick="updateJobStatus('Waiting Parts')">Waiting Parts</button>
+        <button class="btn btn-dark" onclick="updateJobStatus('Completed')">Complete</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderTechnician() {
+  const techJobs = state.jobs.filter(job => job.assignedTo === "Ahmed" || job.assignedTo === "Unassigned");
+  document.getElementById("techJobsList").innerHTML = techJobs.map(job => `
+    <div class="job-card">
+      <div class="job-top">
+        <div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <span style="font-size:20px;font-weight:700;">${job.id}</span>
+            <span class="tag ${badgeClass(job.status)}">${job.status}</span>
+            <span class="tag ${badgeClass(job.priority)}">${job.priority}</span>
+          </div>
+          <div style="margin-top:8px;font-weight:600;">${job.vehicle}</div>
+          <div class="muted" style="margin-top:8px;">${job.task}</div>
+          <div class="muted" style="margin-top:6px;">Stage: ${job.stage}</div>
+          <div class="muted" style="margin-top:6px;">Due: ${job.due}</div>
+        </div>
+        <div class="job-actions">
+          <button class="btn" onclick="takeJob('${job.id}')">Take Job</button>
+          <button class="btn" onclick="selectJob('${job.id}');switchRole('manager')">Open</button>
+          <button class="btn" onclick="updateSpecificJobStatus('${job.id}','In Progress')">Start</button>
+          <button class="btn btn-dark" onclick="updateSpecificJobStatus('${job.id}','Completed')">Finish</button>
+        </div>
+      </div>
+    </div>
+  `).join("");
+  document.getElementById("techAttendance").innerHTML = `<strong>${state.checkedIn.Ahmed ? "Checked In" : "Checked Out"}</strong>`;
+  document.getElementById("techCurrentJob").innerHTML = `<strong>${getActiveJob().id}</strong>`;
+  document.getElementById("techWorkDetails").innerHTML = `
+    <div class="box"><div class="tiny">Vehicle</div><div><strong>${getActiveJob().vehicle}</strong></div></div>
+    <div class="box"><div class="tiny">Parts</div><div><strong>${getActiveJob().parts}</strong></div></div>
+    <div class="box"><div class="tiny">Internal Notes</div><div class="muted" style="margin-top:8px;">${getActiveJob().notes}</div></div>
+  `;
+}
+
+function renderAll() {
+  renderStats();
+  renderJobsTable();
+  renderTeam();
+  renderSelectedJob();
+  renderTechnician();
+  document.getElementById("managerView").classList.toggle("hidden", state.role !== "manager");
+  document.getElementById("technicianView").classList.toggle("hidden", state.role !== "technician");
+  document.getElementById("roleSelect").value = state.role;
+  saveState();
+}
+
+function selectJob(id) { state.selectedJob = id; renderAll(); }
+function toggleStaff(name) { state.checkedIn[name] = !state.checkedIn[name]; renderAll(); }
+function assignJob(name) { getActiveJob().assignedTo = name; renderAll(); }
+function updateJobStatus(nextStatus) { getActiveJob().status = nextStatus; renderAll(); }
+function updateSpecificJobStatus(id, nextStatus) { const job = state.jobs.find(j => j.id === id); if (job) job.status = nextStatus; renderAll(); }
+function takeJob(id) { const job = state.jobs.find(j => j.id === id); if (job) { job.assignedTo = "Ahmed"; state.selectedJob = id; } renderAll(); }
+function saveNote() { const input = document.getElementById("noteInput"); if (!input || !input.value.trim()) return; getActiveJob().notes += " " + input.value.trim(); input.value = ""; renderAll(); }
+function switchRole(role) { state.role = role; renderAll(); }
+
+document.getElementById("roleSelect").addEventListener("change", e => switchRole(e.target.value));
+document.getElementById("searchInput").addEventListener("input", renderJobsTable);
+document.getElementById("statusFilter").addEventListener("change", renderJobsTable);
+document.getElementById("checkInBtn").addEventListener("click", () => { state.checkedIn.Ahmed = true; renderAll(); });
+document.getElementById("checkOutBtn").addEventListener("click", () => { state.checkedIn.Ahmed = false; renderAll(); });
+document.getElementById("newOrderBtn").addEventListener("click", () => alert("Starter demo only. Add real create-order logic later."));
+document.getElementById("timeLogBtn").addEventListener("click", () => alert("Starter demo only. Add full time logs later."));
+
+loadState();
+renderAll();
+</script>
+</body>
+</html>
